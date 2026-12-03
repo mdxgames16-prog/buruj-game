@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>لعبة حفظ سورة البروج - زكريا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Baloo+Bhaijaan+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow-x: hidden; }
+  body {
+    font-family: 'Baloo Bhaijaan 2', 'Segoe UI', sans-serif;
+    background: linear-gradient(160deg, #1a2a6c, #2a4d8f 40%, #3a7bd5);
+    color: #fff; min-height: 100vh; touch-action: manipulation;
+  }
+  .shapes { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .shapes span { position: absolute; opacity: 0.14; animation: floaty 9s ease-in-out infinite; }
+  @keyframes floaty { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-28px) rotate(18deg); } }
+  .screen { position: relative; z-index: 1; display: none; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; padding: 18px; text-align: center; }
+  .screen.on { display: flex; }
+  h1 { font-size: 2.4rem; margin: 8px 0; text-shadow: 0 3px 0 rgba(0,0,0,.25); }
+  .big-emoji { font-size: 4.2rem; animation: bounce 1.6s ease-in-out infinite; }
+  @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+  .btn {
+    font-family: inherit; border: none; cursor: pointer; color: #fff;
+    border-radius: 999px; padding: 14px 30px; font-size: 1.35rem; font-weight: 800;
+    box-shadow: 0 5px 0 rgba(0,0,0,.28); transition: transform .08s, box-shadow .08s;
+  }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.28); }
+  .btn-green { background: linear-gradient(180deg, #34d17b, #1fa85c); }
+  .btn-orange { background: linear-gradient(180deg, #ffb340, #f08c00); }
+  .btn-blue { background: linear-gradient(180deg, #4fc3f7, #1e88e5); }
+  .btn-purple { background: linear-gradient(180deg, #b06ee8, #7b3fd4); }
+  .btn-red { background: linear-gradient(180deg, #ff6b6b, #e03131); }
+  .btn-huge { font-size: 1.7rem; padding: 18px 44px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 14px; }
+  .chip {
+    background: rgba(255,255,255,.16); border: 2px solid rgba(255,255,255,.35);
+    border-radius: 999px; padding: 6px 18px; font-size: 1.15rem; font-weight: 800;
+  }
+  .chip.bump { animation: bump .5s ease; }
+  @keyframes bump { 30% { transform: scale(1.3); background: #ffd43b; color: #5c3d00; } }
+  .card {
+    background: #fffdf5; color: #2b2118; border-radius: 26px;
+    padding: 26px 20px; margin: 16px 0; width: 100%; max-width: 560px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35); border: 5px solid #ffd43b;
+  }
+  .ayah-text { font-family: 'Amiri', 'Scheherazade New', serif; font-size: 2rem; line-height: 2.2; font-weight: 700; }
+  .ayah-text.hidden-text { filter: blur(9px); user-select: none; }
+  .ayah-num {
+    display: inline-block; background: #ffd43b; color: #5c3d00; border-radius: 999px;
+    padding: 4px 20px; font-weight: 800; font-size: 1.1rem; margin-bottom: 8px;
+  }
+  .stars { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; max-width: 480px; margin-top: 10px; }
+  .stars span { font-size: 1.15rem; filter: grayscale(1) opacity(.4); transition: transform .3s; }
+  .stars span.lit { filter: none; transform: scale(1.15); }
+  .choice {
+    display: block; width: 100%; max-width: 520px; margin: 10px auto;
+    font-family: 'Amiri', serif; font-size: 1.5rem; font-weight: 700;
+    background: #fff; color: #2b2118; border: 4px solid #74c0fc; border-radius: 18px;
+    padding: 14px 12px; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.2); transition: transform .08s;
+  }
+  .choice:active { transform: scale(.97); }
+  .choice.right { background: #34d17b; color: #fff; border-color: #1fa85c; }
+  .choice.wrong { background: #ffa8a8; border-color: #e03131; animation: shake .4s; opacity: .55; pointer-events: none; }
+  @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+  .confetti { position: fixed; top: -16px; z-index: 50; pointer-events: none; font-size: 1.5rem; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: .9; } }
+  .toast {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    background: #ffd43b; color: #5c3d00; font-weight: 800; font-size: 1.3rem;
+    border-radius: 999px; padding: 10px 26px; z-index: 60; box-shadow: 0 6px 16px rgba(0,0,0,.3);
+    animation: toastin 1.8s ease forwards;
+  }
+  @keyframes toastin { 0% { opacity: 0; transform: translate(-50%,-30px); } 15%,80% { opacity: 1; transform: translate(-50%,0); } 100% { opacity: 0; } }
+  #game-canvas { background: rgba(255,255,255,.10); border-radius: 20px; border: 3px dashed rgba(255,255,255,.4); touch-action: none; }
+  .timer-huge { font-size: 3rem; font-weight: 800; text-shadow: 0 3px 0 rgba(0,0,0,.3); }
+  .score-line { font-size: 1.5rem; font-weight: 800; }
+  .note { font-size: 1rem; opacity: .85; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="shapes" id="shapes"></div>
+
+<!-- START -->
+<div class="screen on" id="scr-start">
+  <div class="big-emoji">🌟</div>
+  <h1>سورة البروج</h1>
+  <p style="font-size:1.5rem; margin:4px 0;">لعبة الحفظ بتاعة <b>زكريا</b> 🎮</p>
+  <p style="font-size:1.15rem; opacity:.9; max-width:420px;">كل آية تقولها صح = 👏 تصفيق + 30 ثانية لعب!<br>خلّص الـ 22 آية واجمع 11 دقيقة لعب 🎈</p>
+  <button class="btn btn-green btn-huge" onclick="startGame()">يلا نبدأ! 🚀</button>
+</div>
+
+<!-- AYAH -->
+<div class="screen" id="scr-ayah">
+  <div>
+    <span class="chip" id="chip-progress">الآية 1 من 22</span>
+    <span class="chip" id="chip-time">⏱️ 0:00</span>
+  </div>
+  <div class="stars" id="stars"></div>
+  <div class="card">
+    <span class="ayah-num" id="ayah-badge">الآية 1</span>
+    <div class="ayah-text" id="ayah-text"></div>
+  </div>
+  <div class="row">
+    <button class="btn btn-blue" onclick="playAyah()">🔊 استمع</button>
+    <button class="btn btn-purple" id="btn-hide" onclick="toggleHide()">🙈 اختبرني</button>
+  </div>
+  <div class="row">
+    <button class="btn btn-green btn-huge" onclick="markCorrect()">✅ قالها صح!</button>
+    <button class="btn btn-orange" onclick="tryAgain()">🔁 لسه</button>
+  </div>
+  <p class="note">زكريا يقول الآية من ذاكرته، والمعلم يضغط ✅ لو صح</p>
+</div>
+
+<!-- CHALLENGE -->
+<div class="screen" id="scr-challenge">
+  <h1 id="ch-title">💪 تحدي!</h1>
+  <div class="card">
+    <div id="ch-question" class="ayah-text" style="font-size:1.7rem;"></div>
+  </div>
+  <div id="ch-choices" style="width:100%;"></div>
+</div>
+
+<!-- DONE -->
+<div class="screen" id="scr-done">
+  <div class="big-emoji">🏆</div>
+  <h1>ما شاء الله يا زكريا!</h1>
+  <p style="font-size:1.4rem;">حفظت سورة البروج كلها! 🎉</p>
+  <p class="timer-huge" id="done-time">11:00</p>
+  <p style="font-size:1.2rem;">دي دقايق اللعب اللي كسبتها 🎈</p>
+  <button class="btn btn-red btn-huge" onclick="startReward()">🎮 ابدأ اللعب!</button>
+  <div class="row"><button class="btn btn-blue" onclick="restartAll()">🔁 العب من الأول</button></div>
+</div>
+
+<!-- REWARD GAME -->
+<div class="screen" id="scr-game">
+  <div>
+    <span class="chip timer-huge" id="game-timer" style="background:#ffd43b; color:#5c3d00; border:none;">11:00</span>
+    <span class="chip score-line">🎈 <span id="game-score">0</span></span>
+  </div>
+  <p style="font-size:1.25rem; font-weight:800; margin:10px 0;">فرقّع البالونات! 👆</p>
+  <canvas id="game-canvas" width="380" height="420"></canvas>
+</div>
+
+<script>
+"use strict";
+var AYAT = [
+"وَالسَّمَاءِ ذَاتِ الْبُرُوجِ",
+"وَالْيَوْمِ الْمَوْعُودِ",
+"وَشَاهِدٍ وَمَشْهُودٍ",
+"قُتِلَ أَصْحَابُ الْأُخْدُودِ",
+"النَّارِ ذَاتِ الْوَقُودِ",
+"إِذْ هُمْ عَلَيْهَا قُعُودٌ",
+"وَهُمْ عَلَىٰ مَا يَفْعَلُونَ بِالْمُؤْمِنِينَ شُهُودٌ",
+"وَمَا نَقَمُوا مِنْهُمْ إِلَّا أَن يُؤْمِنُوا بِاللَّهِ الْعَزِيزِ الْحَمِيدِ",
+"الَّذِي لَهُ مُلْكُ السَّمَاوَاتِ وَالْأَرْضِ ۚ وَاللَّهُ عَلَىٰ كُلِّ شَيْءٍ شَهِيدٌ",
+"إِنَّ الَّذِينَ فَتَنُوا الْمُؤْمِنِينَ وَالْمُؤْمِنَاتِ ثُمَّ لَمْ يَتُوبُوا فَلَهُمْ عَذَابُ جَهَنَّمَ وَلَهُمْ عَذَابُ الْحَرِيقِ",
+"إِنَّ الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ لَهُمْ جَنَّاتٌ تَجْرِي مِن تَحْتِهَا الْأَنْهَارُ ۚ ذَٰلِكَ الْفَوْزُ الْكَبِيرُ",
+"إِنَّ بَطْشَ رَبِّكَ لَشَدِيدٌ",
+"إِنَّهُ هُوَ يُبْدِئُ وَيُعِيدُ",
+"وَهُوَ الْغَفُورُ الْوَدُودُ",
+"ذُو الْعَرْشِ الْمَجِيدُ",
+"فَعَّالٌ لِّمَا يُرِيدُ",
+"هَلْ أَتَاكَ حَدِيثُ الْجُنُودِ",
+"فِرْعَوْنَ وَثَمُودَ",
+"بَلِ الَّذِينَ كَفَرُوا فِي تَكْذِيبٍ",
+"وَاللَّهُ مِن وَرَائِهِم مُّحِيطٌ",
+"بَلْ هُوَ قُرْآنٌ مَّجِيدٌ",
+"فِي لَوْحٍ مَّحْفُوظٍ"
+];
+var AUDIO_BASE = "https://everyayah.com/data/Alafasy_128kbps/0850";
+var CHALLENGE_AFTER = {4:"missing", 8:"continue", 12:"missing", 16:"continue", 20:"missing"};
+var idx = 0, banked = 0, hidden = false, audio = null;
+var ctx2d, balloons = [], gameTimer = null, spawnTimer = null, gameSeconds = 0, gameScore = 0, gameRunning = false;
+
+function $(id){ return document.getElementById(id); }
+function show(id){
+  var scr = document.querySelectorAll('.screen');
+  for (var k=0;k<scr.length;k++) scr[k].classList.remove('on');
+  $(id).classList.add('on');
+}
+function fmt(s){ var m=Math.floor(s/60), r=s%60; return m+":"+(r<10?"0":"")+r; }
+function shuffle(a){ for(var k=a.length-1;k>0;k--){ var j=Math.floor(Math.random()*(k+1)), t=a[k]; a[k]=a[j]; a[j]=t; } return a; }
+
+/* decorative shapes */
+(function(){
+  var kinds = ["⭐","🎈","🔵","🟡","🔺","🟩","💜","✨","🟠"];
+  var box = $("shapes");
+  for (var k=0;k<14;k++){
+    var s = document.createElement('span');
+    s.textContent = kinds[k % kinds.length];
+    s.style.left = (Math.random()*92)+"vw";
+    s.style.top = (Math.random()*92)+"vh";
+    s.style.fontSize = (18+Math.random()*30)+"px";
+    s.style.animationDelay = (Math.random()*6)+"s";
+    box.appendChild(s);
+  }
+})();
+
+/* stars progress */
+(function(){
+  var box = $("stars");
+  for (var k=0;k<22;k++){ var s=document.createElement('span'); s.textContent="⭐"; box.appendChild(s); }
+})();
+function lightStars(){
+  var sp = $("stars").children;
+  for (var k=0;k<sp.length;k++) sp[k].className = k < idx ? "lit" : "";
+}
+
+/* sounds */
+var AC = null;
+function ac(){ if(!AC){ try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} } if (AC && AC.state==="suspended") AC.resume(); return AC; }
+function tone(freq, dur, delay, vol, type){
+  var c = ac(); if(!c) return;
+  var o = c.createOscillator(), g = c.createGain();
+  o.type = type||"sine"; o.frequency.value = freq;
+  var t = c.currentTime + (delay||0);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol||0.25, t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t); o.stop(t+dur+0.05);
+}
+function applause(){
+  var c = ac(); if(!c) return;
+  for (var k=0;k<26;k++){
+    var src = c.createBufferSource();
+    var buf = c.createBuffer(1, 2200, c.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var n=0;n<d.length;n++) d[n] = (Math.random()*2-1) * (1 - n/d.length);
+    src.buffer = buf;
+    var f = c.createBiquadFilter(); f.type="bandpass"; f.frequency.value = 900+Math.random()*1400; f.Q.value = 1.2;
+    var g = c.createGain(); g.gain.value = 0.22+Math.random()*0.2;
+    src.connect(f); f.connect(g); g.connect(c.destination);
+    src.start(c.currentTime + Math.random()*1.4);
+  }
+  tone(660, .18, 0, .18); tone(880, .22, .18, .18); tone(990, .3, .4, .2);
+}
+function popSound(){ tone(500+Math.random()*300, .09, 0, .3, "triangle"); }
+function sayPraise(){
+  try {
+    if (!('speechSynthesis' in window)) return;
+    var u = new SpeechSynthesisUtterance("أحسنت يا زكريا!");
+    u.lang = "ar-SA"; u.rate = 0.95;
+    speechSynthesis.speak(u);
+  } catch(e){}
+}
+function confettiBurst(n){
+  var em = ["🎉","⭐","🌟","✨","🎈","💛","💙","💚"];
+  for (var k=0;k<(n||22);k++){
+    var s = document.createElement('div');
+    s.className = "confetti";
+    s.textContent = em[Math.floor(Math.random()*em.length)];
+    s.style.left = (Math.random()*96)+"vw";
+    s.style.animationDuration = (1.4+Math.random()*1.6)+"s";
+    document.body.appendChild(s);
+    (function(el){ setTimeout(function(){ el.remove(); }, 3200); })(s);
+  }
+}
+function toast(msg){
+  var t = document.createElement('div');
+  t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(function(){ t.remove(); }, 1900);
+}
+
+/* main flow */
+function startGame(){ ac(); idx = 0; banked = 0; showAyah(); }
+function showAyah(){
+  hidden = false;
+  $("ayah-text").classList.remove('hidden-text');
+  $("btn-hide").textContent = "🙈 اختبرني";
+  $("ayah-badge").textContent = "الآية " + (idx+1);
+  $("ayah-text").textContent = AYAT[idx] + " ﴿" + (idx+1) + "﴾";
+  $("chip-progress").textContent = "الآية " + (idx+1) + " من 22";
+  updateTimeChip(false);
+  lightStars();
+  show('scr-ayah');
+}
+function updateTimeChip(bump){
+  $("chip-time").textContent = "⏱️ " + fmt(banked);
+  if (bump){ var c=$("chip-time"); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
+}
+function ayahUrl(i){
+  var n = i+1;
+  return "https://everyayah.com/data/Alafasy_128kbps/0850" + (n<10?"0":"") + n + ".mp3";
+}
+function playAyah(){
+  try {
+    if (audio) { audio.pause(); }
+    audio = new Audio(ayahUrl(idx));
+    audio.play().catch(function(){ toast("تعذر تشغيل الصوت 😕"); });
+  } catch(e){ toast("تعذر تشغيل الصوت 😕"); }
+}
+function toggleHide(){
+  hidden = !hidden;
+  $("ayah-text").classList.toggle('hidden-text', hidden);
+  $("btn-hide").textContent = hidden ? "👁️ أظهر الآية" : "🙈 اختبرني";
+}
+function tryAgain(){
+  hidden = false;
+  $("ayah-text").classList.remove('hidden-text');
+  $("btn-hide").textContent = "🙈 اختبرني";
+  toast("حاول تاني يا بطل 💪");
+}
+function markCorrect(){
+  applause(); confettiBurst(26); sayPraise();
+  banked += 30; idx++;
+  updateTimeChip(true);
+  toast("+30 ثانية لعب! ⏱️");
+  if (idx >= AYAT.length){
+    setTimeout(showDone, 900);
+    return;
+  }
+  var ch = CHALLENGE_AFTER[idx-1];
+  if (ch){ setTimeout(function(){ showChallenge(ch); }, 1100); }
+  else { setTimeout(showAyah, 1100); }
+}
+
+/* challenges */
+function wordsOf(i){ return AYAT[i].split(/\s+/); }
+function stripHarakat(w){ return w.replace(/[ً-ٰٟۚ]/g,""); }
+function pickWordPos(j){
+  var w = wordsOf(j), tries = 0, p;
+  do { p = Math.floor(Math.random()*w.length); tries++; }
+  while (tries < 30 && stripHarakat(w[p]).length < 3);
+  return p;
+}
+function randomWordNot(j, correct){
+  var w, tries = 0;
+  do {
+    var jj = Math.floor(Math.random()*AYAT.length);
+    var ws = wordsOf(jj);
+    w = ws[Math.floor(Math.random()*ws.length)];
+    tries++;
+  } while (tries < 60 && (stripHarakat(w).length < 3 || w === correct));
+  return w;
+}
+function showChallenge(kind){
+  if (kind === "missing"){
+    var j = Math.floor(Math.random()*(idx+1));
+    var ws = wordsOf(j), p = pickWordPos(j), correct = ws[p];
+    var shown = ws.slice(); shown[p] = "《 ⬜ 》";
+    $("ch-title").textContent = "💪 تحدي: الكلمة الناقصة";
+    $("ch-question").innerHTML = "إيه الكلمة الناقصة؟<br><br>" + shown.join(" ");
+    var opts = shuffle([correct, randomWordNot(j,correct), randomWordNot(j,correct)]);
+    renderChoices(opts, correct);
+  } else {
+    var maxJ = Math.min(idx, AYAT.length-2);
+    var j2 = 1 + Math.floor(Math.random()*maxJ);
+    var right = wordsOf(j2+1).slice(0,3).join(" ") + " ...";
+    $("ch-title").textContent = "💪 تحدي: أكمل الآية";
+    $("ch-question").innerHTML = "إيه اللي ييجي بعد الآية دي؟<br><br>" + AYAT[j2] + " ﴿" + (j2+1) + "﴾";
+    var d1 = wordsOf(Math.floor(Math.random()*AYAT.length)).slice(0,3).join(" ") + " ...";
+    var d2 = wordsOf(Math.floor(Math.random()*AYAT.length)).slice(0,3).join(" ") + " ...";
+    var guard = 0;
+    while ((d1 === right || d1 === d2) && guard++ < 40) d1 = wordsOf(Math.floor(Math.random()*AYAT.length)).slice(0,3).join(" ") + " ...";
+    guard = 0;
+    while ((d2 === right || d2 === d1) && guard++ < 40) d2 = wordsOf(Math.floor(Math.random()*AYAT.length)).slice(0,3).join(" ") + " ...";
+    renderChoices(shuffle([right, d1, d2]), right);
+  }
+  show('scr-challenge');
+}
+function renderChoices(opts, correct){
+  var box = $("ch-choices"); box.innerHTML = "";
+  opts.forEach(function(o){
+    var b = document.createElement('button');
+    b.className = "choice"; b.textContent = o;
+    b.onclick = function(){
+      if (o === correct){
+        b.classList.add('right');
+        applause(); confettiBurst(16); sayPraise();
+        toast("برافو عليك يا زكريا! 🌟");
+        setTimeout(showAyah, 1200);
+      } else {
+        b.classList.add('wrong');
+        tone(200, .25, 0, .2, "sawtooth");
+      }
+    };
+    box.appendChild(b);
+  });
+}
+
+/* done + reward game */
+function showDone(){
+  $("done-time").textContent = fmt(banked);
+  confettiBurst(40);
+  applause();
+  show('scr-done');
+}
+function restartAll(){ idx = 0; banked = 0; gameScore = 0; show('scr-start'); }
+
+function startReward(){
+  show('scr-game');
+  var cv = $("game-canvas");
+  var w = Math.min(window.innerWidth - 36, 520);
+  cv.width = w; cv.height = Math.round(window.innerHeight * 0.52);
+  ctx2d = cv.getContext('2d');
+  balloons = []; gameScore = 0; gameSeconds = banked; gameRunning = true;
+  $("game-score").textContent = "0";
+  $("game-timer").textContent = fmt(gameSeconds);
+  spawnTimer = setInterval(spawnBalloon, 650);
+  gameTimer = setInterval(function(){
+    gameSeconds--;
+    $("game-timer").textContent = fmt(Math.max(gameSeconds,0));
+    if (gameSeconds <= 0){ endGame(); }
+  }, 1000);
+  requestAnimationFrame(gameLoop);
+  cv.onpointerdown = function(ev){
+    if (!gameRunning) return;
+    var r = cv.getBoundingClientRect();
+    var x = ev.clientX - r.left, y = ev.clientY - r.top;
+    for (var k=balloons.length-1;k>=0;k--){
+      var b = balloons[k];
+      var dx = x-b.x, dy = y-b.y;
+      if (dx*dx + dy*dy <= b.r*b.r){
+        balloons.splice(k,1);
+        gameScore++; $("game-score").textContent = gameScore;
+        popSound();
+        break;
+      }
+    }
+  };
+}
+var COLORS = ["#ff6b6b","#ffd43b","#4fc3f7","#b06ee8","#34d17b","#ff922b","#f783ac"];
+function spawnBalloon(){
+  if (!gameRunning) return;
+  var cv = $("game-canvas");
+  balloons.push({
+    x: 30 + Math.random()*(cv.width-60),
+    y: cv.height + 60,
+    r: 26 + Math.random()*22,
+    v: 1 + Math.random()*1.6,
+    c: COLORS[Math.floor(Math.random()*COLORS.length)],
+    wob: Math.random()*6.28
+  });
+}
+function gameLoop(){
+  if (!gameRunning) return;
+  var cv = $("game-canvas");
+  ctx2d.clearRect(0,0,cv.width,cv.height);
+  for (var k=balloons.length-1;k>=0;k--){
+    var b = balloons[k];
+    b.y -= b.v;
+    b.wob += 0.04;
+    var bx = b.x + Math.sin(b.wob)*10;
+    ctx2d.beginPath();
+    ctx2d.ellipse(bx, b.y, b.r*0.82, b.r, 0, 0, 6.283);
+    ctx2d.fillStyle = b.c;
+    ctx2d.fill();
+    ctx2d.beginPath();
+    ctx2d.moveTo(bx, b.y+b.r);
+    ctx2d.lineTo(bx, b.y+b.r+18);
+    ctx2d.strokeStyle = "rgba(255,255,255,.7)";
+    ctx2d.lineWidth = 2;
+    ctx2d.stroke();
+    if (b.y < -b.r-24) balloons.splice(k,1);
+  }
+  requestAnimationFrame(gameLoop);
+}
+function endGame(){
+  gameRunning = false;
+  clearInterval(gameTimer); clearInterval(spawnTimer);
+  var cv = $("game-canvas");
+  ctx2d.clearRect(0,0,cv.width,cv.height);
+  ctx2d.fillStyle = "#fff";
+  ctx2d.font = "800 30px 'Baloo Bhaijaan 2', sans-serif";
+  ctx2d.textAlign = "center";
+  ctx2d.fillText("انتهى الوقت! ⏰", cv.width/2, cv.height/2 - 40);
+  ctx2d.fillText("فرقّعت " + gameScore + " بالونة 🎈", cv.width/2, cv.height/2 + 6);
+  ctx2d.font = "700 22px 'Baloo Bhaijaan 2', sans-serif";
+  ctx2d.fillText("اضغط الشاشة للعب من الأول", cv.width/2, cv.height/2 + 60);
+  cv.onpointerdown = function(){ restartAll(); };
+  confettiBurst(20);
+}
+</script>
+</body>
+</html>
